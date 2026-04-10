@@ -1,0 +1,33 @@
+body {
+    background-color: #f5f7fa;
+    font-family: Arial, sans-serif;
+    margin: 20px;
+    color: #1f2d3d;
+}
+
+h1 {
+    color: #1f4e79;
+    margin-bottom: 10px;
+}
+
+h3 {
+    color: #2f5d8a;
+    margin-top: 20px;
+    margin-bottom: 10px;
+}
+
+label {
+    font-weight: 600;
+    margin-right: 8px;
+}
+
+
+
+
+.js-plotly-plot {
+    margin-top: 15px;
+}
+
+
+
+

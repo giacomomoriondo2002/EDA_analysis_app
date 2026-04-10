@@ -1,0 +1,12 @@
+.dropdown-small {
+    width: 200px;
+    display: inline-block;
+}
+
+.dropdown-medium {
+    width: 300px;
+}
+
+.dropdown-large {
+    width: 450px;
+}

@@ -1,0 +1,55 @@
+.app-button {
+    border: none;
+    border-radius: 10px;
+    padding: 10px 16px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s ease;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+}
+
+.app-button:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(0,0,0,0.18);
+}
+
+.save-button {
+    background-color: #4da6ff;
+    color: white;
+    min-width: 120px;
+    min-height: 90px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    
+}
+
+
+.save-button-div {
+    position: sticky;
+    top: 120px;
+    width: fit-content;
+    margin-left: auto;
+    display: flex;
+    padding-right: 400px;
+    z-index: 1000;
+}
+
+#save_choices {
+    width: auto;
+}
+
+
+.save-button:hover {
+    background-color: #3399ff;
+}
+
+.icon-large {
+    font-size: 24px;
+    line-height: 1;
+}
+
+
