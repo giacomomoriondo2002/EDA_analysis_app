@@ -1,2 +1,10 @@
-__pycache__/
-EDA_venv/
+# Ignore everything by default
+*
+
+# Keep: module, README, CLAUDE.md, app versions, diary, and this file
+!EDA_analysis_module.py
+!README.md
+!CLAUDE.md
+!app_alpha*.py
+!diary_log.txt
+!.gitignore

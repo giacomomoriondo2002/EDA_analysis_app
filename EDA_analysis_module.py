@@ -671,6 +671,16 @@ def patcher(trace,tvec,d='auto',atol=1e-10):
         t0, tf = tvec[0], tvec[-1]
 
 
+    # Guard against boundary-rounding artifacts that can create one off-grid jump
+    # at the patch/trace junction after cropping or ROI selection.
+    if len(tnew) > 1:
+        dts_new = np.diff(tnew)
+        if not np.allclose(dts_new, dts_new[0], rtol=1e-6, atol=1e-12):
+            tnew = tnew[0] + np.arange(len(tnew)) * dt
+            start_idx, stop_idx = best_index_finder(tnew, t0, tf, mode='loose')
+            t0 = float(tnew[start_idx])
+            tf = float(tnew[stop_idx])
+
     return tnew,patched_trace,t0,tf    #this is the tuple the function gives out
 
 
@@ -2864,6 +2874,123 @@ def visualizer(trace,tvec,visualisation_choice,param=None,show_plot=True,Green=G
                         digit_of_precision=digit_of_precision,mode=mode,
                         date=date,log_file=log_file,delimiter=delimiter)
     return Vectors
+
+
+
+def Tonic_trace(tvec,tonic_driver,param,Green=Green_EDA,fidelity_level=0.99,twarm_up='auto'):
+    """
+    Reconstruct the tonic EDA trace by convolving a tonic driver with a Green function.
+
+    Parameters
+    ----------
+    tvec : array_like
+        Uniformly sampled time vector associated with `tonic_driver`.
+    tonic_driver : array_like
+        Tonic driver values to be converted into the tonic trace.
+    param : sequence of float
+        Parameters passed to `Green` (typically the two EDA time constants).
+    Green : callable, optional
+        Impulse response function used for the reconstruction. It must accept
+        the signature ``Green(t, *param)``. Default: `Green_EDA`.
+    fidelity_level : float, optional
+        Fraction of the Green response mass that must be included before the
+        returned trace is considered reliable. Must be smaller than 1.
+        Default: 0.99.
+    twarm_up : {'auto', None} or float, optional
+        Controls how the initial convolution transient is handled:
+        - 'auto': discards the initial part needed to reach `fidelity_level`;
+        - None: returns the whole trace and reports the time at which the
+          fidelity threshold is reached;
+        - float: uses a custom warm-up duration in seconds.
+
+    Returns
+    -------
+    dict
+        Dictionary with:
+        - 'tonic trace': reconstructed tonic trace;
+        - 'time': time vector associated with the returned trace;
+        - 't_fidelity': first time at which the requested fidelity is reached,
+          or None if it is already satisfied at the beginning of the output.
+
+    Raises
+    ------
+    ValueError
+        If `fidelity_level >= 1`, if `tvec` is not uniformly sampled, if the
+        input lengths are inconsistent, or if the requested warm-up exceeds the
+        available signal duration.
+    """
+    if fidelity_level>=1:
+        raise ValueError('fidelity level must be less then 1')
+    gamma=-np.log(1-fidelity_level)
+
+    tvec=np.asarray(tvec, dtype=float)
+    tonic_driver=np.asarray(tonic_driver, dtype=float)
+    if tvec.ndim != 1 or tonic_driver.ndim != 1:
+        raise ValueError('tvec and tonic_driver must be one-dimensional arrays')
+    if len(tvec) != len(tonic_driver):
+        raise ValueError('tvec and tonic_driver must have the same length')
+    if len(tvec) < 2:
+        raise ValueError('at least two samples are required')
+
+    dts = np.diff(tvec)
+    if not np.allclose(dts, dts[0], rtol=1e-6, atol=1e-12):
+        raise ValueError("tvec deve essere uniformemente campionato.")
+    tl=float(np.max(param))
+    tvec_use=tvec-tvec[0]
+    if isinstance(twarm_up,str) and twarm_up=='auto':
+        t_0_convolution=gamma*tl
+        if t_0_convolution>tvec_use[-1]:
+            raise ValueError('the fidelity level is too high for the time convolution required')
+        t_0_ind=best_index_finder(tvec,t_0_convolution)
+        t_return=tvec[t_0_ind:]
+        tfidelity=t_return[0]
+    elif isinstance(twarm_up,(int,float)):   #dico io quanto dura il tempo di warm up
+        twarm_up=float(twarm_up)
+        t_0_convolution=twarm_up
+        if t_0_convolution>tvec_use[-1]:
+            raise ValueError('the twarm_up is longer then the time vector')
+        t_return=tvec
+        tfidelity=gamma*tl-t_0_convolution
+        if tfidelity<=0:
+            tfidelity = None
+        else:
+            tfidelity += tvec[0]
+    elif twarm_up is None:
+        t_0_convolution=0
+        t_return=tvec
+        tfidelity=gamma*tl+tvec[0]
+        if tfidelity>t_return[-1]:
+            raise ValueError('the fidelity level is too high for the time convolution required')
+        
+    green_kernel = Green(tvec_use, *param)
+    tonic_trace=convolution(tonic_driver, green_kernel, mode='scaled', veca=tvec_use)
+    tonic_out=tonic_trace[len(tonic_trace)-len(t_return):]
+    out={'tonic trace':tonic_out,'time':t_return,'t_fidelity':tfidelity}
+    return out
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
